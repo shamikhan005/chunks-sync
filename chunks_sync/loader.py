@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from .chunker import Chunk, chunk_text
+from .chunker import Chunk, ChunkStrategy, chunk_text, validate_chunking
 from .hasher import hash_content, hash_doc_id, hash_metadata
 from .registry import ChunkRegistry
 
@@ -63,6 +63,7 @@ def scan_directory(
     metadata_fn: Callable[[Path], dict] | None = None,
     glob: str = "**/*",
     embedding_model: str | None = None,
+    chunk_strategy: ChunkStrategy = "fixed",
 ) -> list[DocumentChange]:
     """
     Scan a directory and return DocumentChange events by comparing
@@ -76,10 +77,12 @@ def scan_directory(
         metadata_fn: Optional function to attach metadata per file.
         glob:        Glob pattern for file discovery.
         embedding_model: Invalidate vectors from a different embedding model.
+        chunk_strategy: Boundary selection for every input file.
 
     Returns:
         List of DocumentChange events (new, updated, deleted, unchanged).
     """
+    validate_chunking(chunk_size, overlap, chunk_strategy)
     root = Path(directory)
     if not root.exists():
         raise FileNotFoundError(f"Directory not found: {directory}")
@@ -103,7 +106,7 @@ def scan_directory(
         doc_id = hash_doc_id("local", str(path))
         seen_doc_ids.add(doc_id)
 
-        chunks = chunk_text(text, chunk_size=chunk_size, overlap=overlap)
+        chunks = chunk_text(text, chunk_size, overlap, strategy=chunk_strategy)
         existing = registry.get_chunks_for_doc(doc_id)
         if not chunks:
             if existing:

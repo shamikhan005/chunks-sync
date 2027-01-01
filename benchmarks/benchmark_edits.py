@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT))
 
 from chunks_sync import sync
 from chunks_sync.adapters import VectorDBAdapter
+from chunks_sync.chunker import STRATEGIES
 
 INSERT = "This project supports incremental updates to a retrieval index.\n\n"
 SCENARIOS = (
@@ -68,6 +69,9 @@ class Probe(VectorDBAdapter):
 def edit(path, case):
     """Apply one edit to the original Markdown document. Return its access label."""
     text = path.read_text(encoding="utf-8")
+    if isinstance(case, int):
+        path.write_text(text[:case] + INSERT + text[case:], encoding="utf-8")
+        return "public"
     if case == "Metadata only":
         return "restricted"
     if case == "Rename":
@@ -101,7 +105,7 @@ def differences(actual, expected):
     }
 
 
-def trial(original, case, cached):
+def trial(original, case, cached, strategy="fixed"):
     with tempfile.TemporaryDirectory() as tmp:
         docs = Path(tmp) / "docs"
         docs.mkdir()
@@ -117,6 +121,7 @@ def trial(original, case, cached):
                 cost_per_1k_tokens=0,
                 registry_path=str(Path(tmp) / registry),
                 chunk_size=512,
+                chunk_strategy=strategy,
                 overlap=64,
                 metadata_fn=lambda _: {"access": access},
                 verbose=False,
@@ -126,6 +131,7 @@ def trial(original, case, cached):
         live = Probe()
         run(live, "live.db", "public", cached)
         before = len(live.rows)
+        initial_chars = live.characters
         live.reset()
         access = edit(path, case)
         start = time.perf_counter()
@@ -140,6 +146,7 @@ def trial(original, case, cached):
         result = {
             "case": case,
             "before": before,
+            "initial_chars": initial_chars,
             "rebuild_inputs": clean.inputs,
             "embedding_inputs": live.inputs,
             "cache_hits": report.cache_hits,
@@ -155,10 +162,10 @@ def trial(original, case, cached):
         return result, elapsed_ms
 
 
-def benchmark(original, repeats, cached):
+def benchmark(original, repeats, cached, strategy="fixed"):
     rows = []
     for case in SCENARIOS:
-        runs = [trial(original, case, cached) for _ in range(repeats)]
+        runs = [trial(original, case, cached, strategy) for _ in range(repeats)]
         row = runs[0][0]
         if any(other != row for other, _ in runs):
             raise ValueError(f"Inconsistent operation counts for {case}")
@@ -167,6 +174,7 @@ def benchmark(original, repeats, cached):
     return {
         "document": "benchmarks/fixtures/guide.md",
         "cache_enabled": cached,
+        "chunk_strategy": strategy,
         "text_sha256": hashlib.sha256(original.encode()).hexdigest(),
         "chunk_size": 512,
         "overlap": 64,
@@ -215,6 +223,7 @@ def chart(rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--strategy", choices=STRATEGIES, default="fixed")
     parser.add_argument("--cache", action="store_true", help="warm a fresh cache for each trial")
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--out", type=Path, default=ROOT / "benchmarks/results/edits")
@@ -223,7 +232,7 @@ def main():
     if args.repeats < 1:
         parser.error("--repeats must be positive")
     fixture = ROOT / "benchmarks/fixtures/guide.md"
-    data = benchmark(fixture.read_text(encoding="utf-8"), args.repeats, args.cache)
+    data = benchmark(fixture.read_text(encoding="utf-8"), args.repeats, args.cache, args.strategy)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "edits.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     (args.out / "edits.svg").write_text(chart(data["rows"]), encoding="utf-8")

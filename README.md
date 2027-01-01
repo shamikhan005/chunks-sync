@@ -86,6 +86,35 @@ source deletion and grow with unique inputs. Protect the file like the source
 data. To clear it, stop syncs and remove the dedicated cache file. The next
 sync can still skip unchanged chunks using the registry.
 
+## choose chunk boundaries
+
+Use `chunk_strategy` with `sync()` to control where chunks end. Try this for a
+directory of Markdown guides that get edited or reorganized frequently.
+
+```python
+report = sync(
+    source="./docs",
+    vector_db=adapter,
+    embed_fn=embed,
+    embedding_model="text-embedding-3-small",
+    chunk_strategy="markdown",
+    cache_path=".chunks_embeddings.db",
+)
+```
+
+| Strategy | Boundary rule | Trade-off |
+|---|---|---|
+| `fixed` (default) | Break near the size limit, preferring spaces or line breaks. | Edits can shift later chunks. |
+| `markdown` | Restart fixed chunking at headings from `#` through `######` outside backtick or tilde fences. | No overlap across sections. Short sections can create small chunks. |
+| `content_defined` | Use a rolling hash of up to 32 characters to pick repeatable cuts, preferring whitespace. | Works without headings. Extra scanning and more chunks are possible. |
+
+The strategy applies to all files in a sync. Markdown uses a heading heuristic.
+Without recognized headings its output matches fixed chunking. All strategies
+use character offsets and the same maximum `chunk_size`. Switching strategies
+reconciles the index on the next sync and can trigger a large first update.
+Pair either optional strategy with the cache to reuse text that moves to a new
+position. See [the comparison](BENCHMARKS.md#chunk-boundaries-and-edit-location).
+
 ## benchmarks
 -> [benchmark results](BENCHMARKS.md) - tested against 99 wikipedia articles (3.59M chars)
 
@@ -215,7 +244,7 @@ report = sync(
 
 ## known limitations
 
-**Chunk identity is position-based.** Chunk IDs are derived from `doc_id + chunk_index`. Inserting content near the beginning of a document shifts downstream chunk indexes, which may cause more chunks to be re-embedded than strictly necessary. Paragraph-aware diffing is on the roadmap.
+**Chunk identity is position-based.** Chunk IDs are derived from `doc_id + chunk_index`. Inserting content near the beginning of a document shifts downstream chunk indexes, which may cause more chunks to be re-embedded than strictly necessary. Even with a cache hit, moving a chunk to another position can require a vector upsert.
 
 **File renames change IDs.** A warm cache eliminates embedding work for matching text, but the vector database still needs a delete and upsert for each moved chunk.
 

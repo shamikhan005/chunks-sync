@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .adapters import VectorDBAdapter
 from .cache import EmbeddingCache
-from .chunker import Chunk
+from .chunker import Chunk, ChunkStrategy
 from .hasher import hash_chunk_id, hash_content, hash_metadata
 from .loader import ChangeType, DocumentChange, scan_directory
 from .registry import ChunkRecord, ChunkRegistry, SyncReport
@@ -29,6 +29,7 @@ def sync(
     verbose: bool = True,
     *,
     cache_path: str | Path | None = None,
+    chunk_strategy: ChunkStrategy = "fixed",
 ) -> SyncReport:
     """
     Sync a source directory to a vector DB incrementally.
@@ -42,7 +43,8 @@ def sync(
         embed_fn:        Callable: list[str] -> list[list[float]].
                          Wrap your embedding API call here.
         embedding_model: Model identifier used to invalidate old embeddings.
-        chunk_size:      Characters per chunk.
+        chunk_size:      Maximum characters per chunk.
+        chunk_strategy:  "fixed" (default), "markdown" or "content_defined".
         overlap:         Overlap between consecutive chunks.
         registry_path:   Path to local SQLite registry file.
         metadata_fn:     Optional fn(Path) -> dict for per-doc metadata.
@@ -68,6 +70,7 @@ def sync(
         changes = scan_directory(
             directory=source, registry=registry, chunk_size=chunk_size,
             overlap=overlap, metadata_fn=metadata_fn, embedding_model=embedding_model,
+            chunk_strategy=chunk_strategy,
         )
         report = _apply_changes(
             changes, registry, vector_db, embed_fn, embedding_model,

@@ -1,6 +1,57 @@
 # Incremental sync benchmarks
 
-## Embedding cache results
+## Chunk boundaries and edit location
+
+On the [frozen guide](benchmarks/fixtures/guide.md), Markdown chunking with
+a warm cache used the fewest embedding inputs across 11 edits. Content-defined
+chunking had the lowest mean when the only change was where we inserted text.
+
+| Strategy | Initial chunks | Inputs without cache | Inputs with cache | Characters embedded with cache | Vector upserts with cache |
+|---|---:|---:|---:|---:|---:|
+| Fixed | 17 | 93 | 59 | 28,604 | 93 |
+| Markdown | 21 | 70 | 4 | 761 | 70 |
+| Content-defined | 22 | 83 | 11 | 4,339 | 83 |
+
+The totals exclude the initial sync. For example, reordering two sections
+with Markdown chunking and a warm cache required zero new embeddings. The
+sections kept their original text, but their positions changed and the index
+still needed writes. Without caching, inserting a paragraph before the first
+heading required 22 embedding inputs for Markdown versus 17 for fixed.
+
+### Moving the insertion point
+
+![Embedding inputs at 21 insertion positions](benchmarks/chunking/insertions.svg)
+
+In a separate test we inserted the same 65 characters at 5% intervals from
+the first to the last character boundary, rounding offsets down. Each of the
+21 trials per strategy started with its own warm cache. The mean number of
+embedding inputs was 9.48 for fixed, 2.19 for Markdown and 1.76 for
+content-defined chunking. These offsets can fall inside words or markup.
+The 50% offset differs from the middle edit above, which uses the next blank line.
+
+The experiment uses one Markdown document, mock embeddings, a maximum of 512
+characters and 64 characters of requested overlap. Markdown resets overlap at
+each heading. Content-defined chunking searches the last half of the available
+stride for a cut, favoring whitespace, then the lowest rolling hash of the
+preceding 32 characters, then the rightmost tie. This can realign boundaries
+after an insertion. The extra initial chunks and scanning cost matter when
+choosing a strategy. Retrieval quality and end-to-end latency remain unmeasured.
+
+### Reproduce the comparison
+
+```sh
+uv run python benchmarks/compare_chunkers.py
+uv run python benchmarks/benchmark_edits.py --strategy markdown --cache --check
+```
+
+The first command writes JSON and SVG to `benchmarks/results/chunking/`.
+It repeats each named edit five times in each of six configurations and runs
+the insertion test once per offset with caching. Each incremental index must
+match a separate uncached rebuild **using the same strategy**. See the
+[recorded counts and offsets](benchmarks/chunking/comparison.json).
+The second command gives per-edit timings and counts for one configuration.
+
+## Embedding cache results with fixed chunking
 
 The benchmark uses a [frozen copy of the README](benchmarks/fixtures/guide.md)
 from commit `9c6e03f`. Each case starts with a new registry and one initial
