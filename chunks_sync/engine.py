@@ -1,6 +1,7 @@
 import time
 import uuid
-from typing import Callable, Optional
+from collections.abc import Callable
+
 from .adapters import VectorDBAdapter
 from .chunker import Chunk
 from .hasher import hash_chunk_id, hash_content, hash_metadata
@@ -18,7 +19,10 @@ def _embed_chunks(
 ) -> list[list[float]]:
     """Call embed_fn with chunk texts, return vectors."""
     texts = [c.text for c in chunks]
-    return embed_fn(texts)
+    vectors = embed_fn(texts)
+    if len(vectors) != len(chunks):
+        raise ValueError(f"Expected {len(chunks)} embeddings, got {len(vectors)}")
+    return vectors
 
 def sync(
     source: str,
@@ -29,13 +33,13 @@ def sync(
     chunk_size: int = 512,
     overlap: int = 64,
     registry_path: str = ".chunks_sync.db",
-    metadata_fn: Optional[Callable] = None,
+    metadata_fn: Callable | None = None,
     verbose: bool = True,
 ) -> SyncReport:
     """
     Sync a source directory to a vector DB incrementally.
 
-    Only re-embeds chunks whose content actually changed.
+    Re-embeds chunks when their content or model identifier changes.
     Automatically deletes chunks from documents that were removed.
 
     Args:
@@ -43,7 +47,7 @@ def sync(
         vector_db:       VectorDBAdapter instance (Pinecone, Qdrant, Weaviate).
         embed_fn:        Callable: list[str] -> list[list[float]].
                          Wrap your embedding API call here.
-        embedding_model: Model name stored in registry for tracking.
+        embedding_model: Model identifier used to invalidate old embeddings.
         chunk_size:      Characters per chunk.
         overlap:         Overlap between consecutive chunks.
         registry_path:   Path to local SQLite registry file.
@@ -57,7 +61,35 @@ def sync(
     started_at = time.time()
 
     registry = ChunkRegistry(db_path=registry_path)
-    registry.start_run(run_id)
+    try:
+        registry.start_run(run_id)
+        changes = scan_directory(
+            directory=source, registry=registry, chunk_size=chunk_size,
+            overlap=overlap, metadata_fn=metadata_fn, embedding_model=embedding_model,
+        )
+        report = _apply_changes(
+            changes, registry, vector_db, embed_fn, embedding_model,
+            cost_per_1k_tokens, run_id, started_at,
+        )
+        registry.finish_run(run_id, report)
+    finally:
+        registry.close()
+
+    if verbose:
+        report.print()
+    return report
+
+
+def _apply_changes(
+    changes: list[DocumentChange],
+    registry: ChunkRegistry,
+    vector_db: VectorDBAdapter,
+    embed_fn: Callable[[list[str]], list[list[float]]],
+    embedding_model: str,
+    cost_per_1k_tokens: float,
+    run_id: str,
+    started_at: float,
+) -> SyncReport:
 
     new_chunks = 0
     updated_chunks = 0
@@ -66,19 +98,14 @@ def sync(
     tokens_used = 0
     tokens_saved = 0
 
-    changes: list[DocumentChange] = scan_directory(
-        directory=source,
-        registry=registry,
-        chunk_size=chunk_size,
-        overlap=overlap,
-        metadata_fn=metadata_fn,
-    )
-
     for change in changes:
         if change.change_type == ChangeType.DELETED:
-            chunk_ids = registry.mark_chunks_deleted(change.doc_id)
+            # Retain the active IDs until the adapter confirms deletion so a
+            # transient failure can be retried by the next sync.
+            chunk_ids = [r.chunk_id for r in registry.get_chunks_for_doc(change.doc_id)]
             if chunk_ids:
                 vector_db.delete(chunk_ids)
+                registry.mark_specific_chunks_deleted(chunk_ids)
                 deleted_chunks += len(chunk_ids)
             continue
 
@@ -130,9 +157,11 @@ def sync(
             new_meta_hash = hash_metadata(change.metadata)
             existing = existing_records.get(chunk_id)
 
-            if existing is None:
-                chunks_to_embed.append((len(chunks_to_embed), chunk))
-            elif existing.content_hash != new_content_hash:
+            if (
+                existing is None
+                or existing.content_hash != new_content_hash
+                or existing.embedding_model != embedding_model
+            ):
                 chunks_to_embed.append((len(chunks_to_embed), chunk))
             elif existing.metadata_hash != new_meta_hash:
                 chunks_to_patch.append(chunk)
@@ -227,11 +256,5 @@ def sync(
         estimated_savings_usd=savings,
         duration_seconds=time.time() - started_at,
     )
-
-    registry.finish_run(run_id, report)
-    registry.close()
-
-    if verbose:
-        report.print()
 
     return report

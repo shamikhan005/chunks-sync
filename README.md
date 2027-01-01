@@ -187,7 +187,7 @@ report = sync(
 
 **SQLite registry is local.** The registry lives at `.chunks_sync.db` next to where you run sync. For distributed or multi-process deployments, a shared registry backend would be needed.
 
-**Switching embedding models requires a full re-index.** If you change `embed_fn` to a different model, delete `.chunks_sync.db` to force a cold start. The registry tracks which model produced each chunk but does not yet detect model changes automatically.
+**Switching embedding models.** Set `embedding_model` to a distinct identifier when you change the model or its version. A new identifier triggers re-embedding. Changes to `embed_fn` alone are invisible to the registry. Use an index compatible with the new vector dimensions.
 
 ## contributing
 

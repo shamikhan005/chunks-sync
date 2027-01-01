@@ -1,11 +1,12 @@
-import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Callable, Optional
+
 from .chunker import Chunk, chunk_text
 from .hasher import hash_content, hash_doc_id, hash_metadata
 from .registry import ChunkRegistry
+
 
 class ChangeType(Enum):
     NEW = "new"
@@ -24,7 +25,7 @@ class DocumentChange:
     metadata: dict
 
 
-def _read_file(path: Path) -> Optional[str]:
+def _read_file(path: Path) -> str | None:
     """Read text from supported file types."""
     suffix = path.suffix.lower()
     if suffix in (".txt", ".md", ".rst"):
@@ -59,8 +60,9 @@ def scan_directory(
     registry: ChunkRegistry,
     chunk_size: int = 512,
     overlap: int = 64,
-    metadata_fn: Optional[Callable[[Path], dict]] = None,
+    metadata_fn: Callable[[Path], dict] | None = None,
     glob: str = "**/*",
+    embedding_model: str | None = None,
 ) -> list[DocumentChange]:
     """
     Scan a directory and return DocumentChange events by comparing
@@ -73,6 +75,7 @@ def scan_directory(
         overlap:     Overlap between chunks.
         metadata_fn: Optional function to attach metadata per file.
         glob:        Glob pattern for file discovery.
+        embedding_model: Invalidate vectors from a different embedding model.
 
     Returns:
         List of DocumentChange events (new, updated, deleted, unchanged).
@@ -101,18 +104,24 @@ def scan_directory(
         seen_doc_ids.add(doc_id)
 
         chunks = chunk_text(text, chunk_size=chunk_size, overlap=overlap)
+        existing = registry.get_chunks_for_doc(doc_id)
         if not chunks:
+            if existing:
+                changes.append(DocumentChange(
+                    doc_id=doc_id, doc_path=str(path), change_type=ChangeType.DELETED,
+                    chunks=[], metadata=metadata,
+                ))
             continue
 
-        existing = registry.get_chunks_for_doc(doc_id)
         existing_content_hashes = {r.chunk_id: r.content_hash for r in existing}
-        existing_meta_hashes = {r.chunk_id: r.metadata_hash for r in existing}
 
         is_new = len(existing) == 0
-        has_content_change = False
+        has_content_change = embedding_model is not None and any(
+            record.embedding_model != embedding_model for record in existing
+        )
         has_metadata_change = False
 
-        if not is_new:
+        if not is_new and not has_content_change:
             from .hasher import hash_chunk_id
             new_meta_hash = hash_metadata(metadata)
 
@@ -129,9 +138,9 @@ def scan_directory(
                     break
 
             if not has_content_change:
-                first_chunk_id = list(existing_meta_hashes.keys())[0]
-                if existing_meta_hashes.get(first_chunk_id) != hash_metadata(metadata):
-                    has_metadata_change = True
+                has_metadata_change = any(
+                    record.metadata_hash != new_meta_hash for record in existing
+                )
 
             if len(chunks) != len(existing):
                 has_content_change = True

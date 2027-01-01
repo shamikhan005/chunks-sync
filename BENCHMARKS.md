@@ -1,4 +1,40 @@
-## benchmarks
+# Incremental sync benchmarks
+
+## How much work does one edit trigger?
+
+The same 65 characters added at the top, middle and end of the README caused
+17, 9 and 1 embedding inputs respectively. Each edit made one batched call to
+`embed_fn`. A rename or duplicate required all 17 inputs. A metadata change
+required 17 patches and zero embeddings.
+
+![Embedding inputs by edit before correctness fixes](benchmarks/baseline/edits.svg)
+
+The [baseline JSON](benchmarks/baseline/edits.json) records the original engine
+at `ca16290` with the README from this change. Emptying the file left 17 stale
+vectors even though the work counter was zero. After the fix, all 11 cases
+matched a clean rebuild, including removal of all 17 vectors in that case.
+
+Run the comparison from the repository root with Python 3.13 and the project
+dependencies installed.
+
+```sh
+uv run python benchmarks/benchmark_edits.py --check --repeats 5
+uv run --extra dev python -m pytest -q
+```
+
+Each trial starts from an isolated index of the same README, applies one edit,
+then rebuilds from the edited files using a second registry at the same source
+path. The check compares IDs, deterministic mock vectors and metadata. The
+`--check` flag exits with code 1 on any mismatch. Fresh JSON and SVG files go
+to `benchmarks/results/edits/`. Compare the document digest before comparing runs.
+
+The timer covers only the incremental sync, including SQLite and the in-memory
+adapter. The JSON reports median milliseconds, estimated tokens (roughly four
+characters per token), actual input characters, function calls, vector operations
+and index differences. These small offline trials cannot establish retrieval
+quality, production latency or provider billing.
+
+## Wikipedia append benchmark
 
 Benchmarked against 99 Wikipedia articles (3.59M characters, ~36K chars/doc average).
 Corpus represents a realistic internal knowledge base, varied topics, substantial length.
@@ -9,8 +45,8 @@ Reproducible: `uv run python benchmarks/run_benchmark.py --data benchmarks/data/
 
 Embedding model:
 - OpenAI-compatible benchmark assumptions
-- Approximate token count: 1,015,8591 characters
-- Cost model: text-embedding-small-3-small pricing ($0.00002 / 1K tokens)
+- Approximate token count: 1,015,891
+- Cost model: text-embedding-3-small pricing ($0.00002 / 1K tokens)
 
 ### Cold Start
 
@@ -20,7 +56,7 @@ First sync into an empty vector index.
 |----------|----------|
 | Chunks embedded | 8,130 |
 | Tokens embedded | 1,015,891 |
-| API calls | 8,130 |
+| Vector upserts | 8,130 |
 | Time | 1.25s |
 
 All chunks are embedded and written to the vector database.
@@ -33,7 +69,7 @@ Second sync with no document modifications.
 |----------|----------|
 | Chunks embedded | 0 |
 | Chunks skipped | 8,130 |
-| API calls | 0 |
+| Vector upserts | 0 |
 | Embedding savings | 100% |
 | Time | 0.09s |
 
@@ -47,11 +83,11 @@ No embeddings are generated because chunk content hashes match the registry.
 |----------|----------|
 | Chunks re-embedded | 1 |
 | Chunks skipped | 8,129 |
-| API calls | 1 |
+| Vector upserts | 1 |
 | Embedding savings | 99.99% |
 | Time | 0.09s |
 
-The benchmark appends a short paragraph to one document. Because chunk IDs are position-based, existing chunks stay at the same positions and are skipped. Only the newly approached chunk is embedded.
+The benchmark appends a short paragraph to one document. Because chunk IDs are position-based, existing chunks stay at the same positions and are skipped. Only the affected chunk is embedded.
 
 ### Edit 5% of Documents
 
@@ -61,7 +97,7 @@ The benchmark appends a short paragraph to one document. Because chunk IDs are p
 |----------|----------|
 | Chunks re-embedded | 4 |
 | Chunks skipped | 8,126 |
-| API calls | 4 |
+| Vector upserts | 4 |
 | Embedding savings | 99.95% |
 | Time | 0.13s |
 
@@ -75,7 +111,7 @@ Only affected chunks are re-embedded.
 |----------|----------|
 | Chunks re-embedded | 10 |
 | Chunks skipped | 8,121 |
-| API calls | 10 |
+| Vector upserts | 10 |
 | Embedding savings | 99.88% |
 | Time | 0.19s |
 
@@ -119,11 +155,7 @@ Permission changes propagate as lightweight PATCH calls to the vector DB. No re-
 
 ### note on timing
 
-Sync times above reflect hashing and SQLite overhead only, the benchmark uses a mock
-embedding function with no network latency. In a real deployment, incremental sync time
-depends on how many chunks need re-embedding × your embedding API latency. The API call
-counts above are exact and directly translate to real cost savings.
-
-Cold start (first sync, 8,130 chunks): **1.25 seconds** of processing overhead.
-Incremental sync (subsequent runs): **~0.09-0.19 seconds** regardless of corpus size,
-as long as the changed fraction is small.
+The Wikipedia benchmark uses mock embeddings and an in-memory adapter.
+The historical JSON field `api_calls_made` counts vector upserts. The embedding
+function can process multiple inputs in a batch. The published timings describe
+these runs on 99 documents, and include scanning and chunking unchanged files.
