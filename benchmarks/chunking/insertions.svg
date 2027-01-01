@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 365" role="img">
+<title>Embedding inputs by insertion position with warm caches</title>
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="sans-serif" font-size="13" fill="#19324a">
+<text x="30" y="32" font-size="21" font-weight="bold">Embedding inputs by insertion position</text>
+<text x="30" y="56">65 characters inserted into the same document with a warm cache</text>
+<path d="M60 300H760" stroke="#dce4ea"/>
+<text x="47" y="304" text-anchor="end">0</text>
+<path d="M60 263H760" stroke="#dce4ea"/>
+<text x="47" y="267" text-anchor="end">4</text>
+<path d="M60 226H760" stroke="#dce4ea"/>
+<text x="47" y="230" text-anchor="end">8</text>
+<path d="M60 189H760" stroke="#dce4ea"/>
+<text x="47" y="193" text-anchor="end">12</text>
+<path d="M60 152H760" stroke="#dce4ea"/>
+<text x="47" y="156" text-anchor="end">16</text>
+<path d="M60 115H760" stroke="#dce4ea"/>
+<text x="47" y="119" text-anchor="end">20</text>
+<text x="60" y="325" text-anchor="middle">0%</text>
+<text x="235" y="325" text-anchor="middle">25%</text>
+<text x="410" y="325" text-anchor="middle">50%</text>
+<text x="585" y="325" text-anchor="middle">75%</text>
+<text x="760" y="325" text-anchor="middle">100%</text>
+<text x="410" y="349" text-anchor="middle">Position in document</text>
+<rect x="32" y="79" width="17" height="4" fill="#26599f"/>
+<text x="56" y="86">Fixed (mean 9.48)</text>
+<polyline fill="none" stroke="#26599f" stroke-width="2.5" points="60,142.75 95,142.75 130,152 165,161.25 200,170.5 235,170.5 270,179.75 305,189 340,198.25 375,207.5 410,207.5 445,216.75 480,226 515,235.25 550,244.5 585,253.75 620,253.75 655,263 690,272.25 725,281.5 760,290.75"/>
+<circle cx="60" cy="142.75" r="3" fill="#26599f"/>
+<circle cx="95" cy="142.75" r="3" fill="#26599f"/>
+<circle cx="130" cy="152" r="3" fill="#26599f"/>
+<circle cx="165" cy="161.25" r="3" fill="#26599f"/>
+<circle cx="200" cy="170.5" r="3" fill="#26599f"/>
+<circle cx="235" cy="170.5" r="3" fill="#26599f"/>
+<circle cx="270" cy="179.75" r="3" fill="#26599f"/>
+<circle cx="305" cy="189" r="3" fill="#26599f"/>
+<circle cx="340" cy="198.25" r="3" fill="#26599f"/>
+<circle cx="375" cy="207.5" r="3" fill="#26599f"/>
+<circle cx="410" cy="207.5" r="3" fill="#26599f"/>
+<circle cx="445" cy="216.75" r="3" fill="#26599f"/>
+<circle cx="480" cy="226" r="3" fill="#26599f"/>
+<circle cx="515" cy="235.25" r="3" fill="#26599f"/>
+<circle cx="550" cy="244.5" r="3" fill="#26599f"/>
+<circle cx="585" cy="253.75" r="3" fill="#26599f"/>
+<circle cx="620" cy="253.75" r="3" fill="#26599f"/>
+<circle cx="655" cy="263" r="3" fill="#26599f"/>
+<circle cx="690" cy="272.25" r="3" fill="#26599f"/>
+<circle cx="725" cy="281.5" r="3" fill="#26599f"/>
+<circle cx="760" cy="290.75" r="3" fill="#26599f"/>
+<rect x="274" y="79" width="17" height="4" fill="#00735d"/>
+<text x="298" y="86">Markdown (mean 2.19)</text>
+<polyline fill="none" stroke="#00735d" stroke-width="2.5" points="60,290.75 95,281.5 130,290.75 165,281.5 200,290.75 235,281.5 270,281.5 305,272.25 340,272.25 375,281.5 410,290.75 445,281.5 480,263 515,263 550,272.25 585,281.5 620,281.5 655,272.25 690,272.25 725,281.5 760,290.75"/>
+<circle cx="60" cy="290.75" r="3" fill="#00735d"/>
+<circle cx="95" cy="281.5" r="3" fill="#00735d"/>
+<circle cx="130" cy="290.75" r="3" fill="#00735d"/>
+<circle cx="165" cy="281.5" r="3" fill="#00735d"/>
+<circle cx="200" cy="290.75" r="3" fill="#00735d"/>
+<circle cx="235" cy="281.5" r="3" fill="#00735d"/>
+<circle cx="270" cy="281.5" r="3" fill="#00735d"/>
+<circle cx="305" cy="272.25" r="3" fill="#00735d"/>
+<circle cx="340" cy="272.25" r="3" fill="#00735d"/>
+<circle cx="375" cy="281.5" r="3" fill="#00735d"/>
+<circle cx="410" cy="290.75" r="3" fill="#00735d"/>
+<circle cx="445" cy="281.5" r="3" fill="#00735d"/>
+<circle cx="480" cy="263" r="3" fill="#00735d"/>
+<circle cx="515" cy="263" r="3" fill="#00735d"/>
+<circle cx="550" cy="272.25" r="3" fill="#00735d"/>
+<circle cx="585" cy="281.5" r="3" fill="#00735d"/>
+<circle cx="620" cy="281.5" r="3" fill="#00735d"/>
+<circle cx="655" cy="272.25" r="3" fill="#00735d"/>
+<circle cx="690" cy="272.25" r="3" fill="#00735d"/>
+<circle cx="725" cy="281.5" r="3" fill="#00735d"/>
+<circle cx="760" cy="290.75" r="3" fill="#00735d"/>
+<rect x="516" y="79" width="17" height="4" fill="#c24c16"/>
+<text x="540" y="86">Content defined (mean 1.76)</text>
+<polyline fill="none" stroke="#c24c16" stroke-width="2.5" points="60,290.75 95,290.75 130,281.5 165,290.75 200,263 235,281.5 270,281.5 305,281.5 340,290.75 375,290.75 410,253.75 445,290.75 480,281.5 515,272.25 550,281.5 585,290.75 620,290.75 655,290.75 690,290.75 725,281.5 760,290.75"/>
+<circle cx="60" cy="290.75" r="3" fill="#c24c16"/>
+<circle cx="95" cy="290.75" r="3" fill="#c24c16"/>
+<circle cx="130" cy="281.5" r="3" fill="#c24c16"/>
+<circle cx="165" cy="290.75" r="3" fill="#c24c16"/>
+<circle cx="200" cy="263" r="3" fill="#c24c16"/>
+<circle cx="235" cy="281.5" r="3" fill="#c24c16"/>
+<circle cx="270" cy="281.5" r="3" fill="#c24c16"/>
+<circle cx="305" cy="281.5" r="3" fill="#c24c16"/>
+<circle cx="340" cy="290.75" r="3" fill="#c24c16"/>
+<circle cx="375" cy="290.75" r="3" fill="#c24c16"/>
+<circle cx="410" cy="253.75" r="3" fill="#c24c16"/>
+<circle cx="445" cy="290.75" r="3" fill="#c24c16"/>
+<circle cx="480" cy="281.5" r="3" fill="#c24c16"/>
+<circle cx="515" cy="272.25" r="3" fill="#c24c16"/>
+<circle cx="550" cy="281.5" r="3" fill="#c24c16"/>
+<circle cx="585" cy="290.75" r="3" fill="#c24c16"/>
+<circle cx="620" cy="290.75" r="3" fill="#c24c16"/>
+<circle cx="655" cy="290.75" r="3" fill="#c24c16"/>
+<circle cx="690" cy="290.75" r="3" fill="#c24c16"/>
+<circle cx="725" cy="281.5" r="3" fill="#c24c16"/>
+<circle cx="760" cy="290.75" r="3" fill="#c24c16"/>
+</g></svg>
