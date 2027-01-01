@@ -1,5 +1,104 @@
 # Incremental sync benchmarks
 
+## Revision replay
+
+**Which strategy minimizes embedding work as documents change?** We replayed
+200 updates across 20 public documents. Content-defined chunking used the
+fewest embedding inputs when the cache was enabled and the most when it was
+disabled. Markdown used the fewest vector upserts overall.
+
+![Totals for all three strategies with caching enabled](benchmarks/revisions/tradeoff.svg)
+
+### Results across both sources
+
+The first version of each document populated the index. The remaining ten
+versions contributed to the edit totals. All six configurations saw the
+same history in the same order.
+
+| Strategy | Initial index chunks | Edit inputs, cache off | Edit inputs, cache on | Edit characters embedded, cache on | Edit upserts, either mode |
+|---|---:|---:|---:|---:|---:|
+| Fixed | 3,792 | 11,494 | 5,567 | 2,786,088 | 11,494 |
+| Markdown | 4,000 | 11,422 | 3,157 | 1,545,696 | 11,422 |
+| Content-defined | 4,968 | 18,492 | 1,432 | 572,833 | 18,492 |
+
+Compared with cached fixed chunking, cached content-defined chunking reduced
+embedding inputs by **74.3%** and embedded characters by **79.4%**. The number
+of batched embedder calls barely changed (187 to 186). Vector upserts rose
+**60.9%**, and the initial index held **31.0%** more chunks. Including the
+initial embedding work narrows the input reduction to **32.0%** (9,358 to 6,363).
+
+The cache can reuse the vector for unchanged text even when the text moves.
+IDs still depend on the document and position. A shifted chunk can therefore
+avoid embedding and still need an upsert. This distinction matters for a
+remote database that charges per write.
+
+### How consistent was the result?
+
+| Source, 100 updates each | Cached fixed inputs | Cached Markdown inputs | Cached content-defined inputs |
+|---|---:|---:|---:|
+| English Wikipedia | 2,039 | 2,080 | 686 |
+| GitHub documentation | 3,528 | 1,077 | 746 |
+
+With caching enabled, content-defined chunking used fewer inputs than fixed
+across all 20 document histories when summed per document. On individual
+updates it used fewer inputs 138 times, tied 34 times and used more 28 times.
+The median fell from 7 to 2. Eleven updates restored a previously seen
+snapshot, and all three cached strategies used zero new inputs on those updates.
+
+Document sizes vary widely. For example, the Node.js file system reference
+alone accounts for 1,854 of the 3,528 cached fixed inputs on GitHub.
+On the Wikipedia article about artificial intelligence, switching from
+cached fixed to cached content-defined chunking reduced inputs from 500 to
+57 but increased upserts from 2,110 to 6,087.
+
+### Corpus and checks
+
+- The [manifest](benchmarks/revisions/sources.csv) pins 220 snapshots by revision
+  ID or commit SHA, UTC timestamp and SHA-256 of the UTF-8 source. The sample
+  is a convenience selection of technical material. For each document we used
+  the 11 latest versions returned before the end of 2026 UTC, ordered oldest first.
+- The 10 English Wikipedia histories use consecutive revisions from the
+  [MediaWiki revisions API](https://www.mediawiki.org/wiki/API:Revisions).
+  We used raw wikitext, including markup and references. Markdown mode does
+  not recognize MediaWiki headings and may interpret numbered list markers as
+  headings. The Markdown comparison on this source is a control.
+- The other 10 histories use [path-specific GitHub commits](https://docs.github.com/en/rest/commits/commits#list-commits)
+  on each repository's default branch. Nine files are Markdown and one is
+  reStructuredText. GitHub snapshots span different time periods across projects.
+- Each document, strategy and cache setting has independent state. Only earlier
+  versions of that document can warm its cache. We use a 512-character maximum,
+  64-character requested overlap, and the same local path throughout each history.
+- All **1,320** incremental states (120 initial and 1,200 subsequent) matched
+  fresh uncached indexes for the same strategy. The comparison checks IDs,
+  deterministic text fingerprints and metadata. The offline adapter cannot
+  measure production latency, billing, semantic retrieval quality or answer accuracy.
+
+### Reproduce the replay
+
+From the repository root, run the first command once to download, verify
+and benchmark the pinned content. Subsequent runs can work offline with the
+same Python environment.
+
+```sh
+uv run python benchmarks/benchmark_revisions.py --download
+uv run python benchmarks/benchmark_revisions.py
+```
+
+The script keeps source bytes under the ignored `benchmarks/data/revisions/`
+directory. Missing or altered snapshots fail the run. The source text stays
+out of the repository. For Wikipedia attribution, open
+`https://en.wikipedia.org/wiki/Special:PermanentLink/<revision>` and its
+page history. GitHub sources live at `https://github.com/<owner>/<repo>/blob/<revision>/<path>`.
+The source projects retain their own licenses.
+
+The script writes `events.csv` (one row per state), `documents.csv`, `summary.csv`
+and `tradeoff.svg` under `benchmarks/results/revisions/`. Compare your output
+with the committed [per-document counts](benchmarks/revisions/documents.csv)
+and [source totals](benchmarks/revisions/summary.csv). The `initial_*` columns
+describe the first sync. Other totals exclude it. `rebuild_*` counts the
+reference work for those same edits. `calls` counts batches passed to the mock
+embedder, and `inputs` counts the individual texts in those batches.
+
 ## Chunk boundaries and edit location
 
 On the [frozen guide](benchmarks/fixtures/guide.md), Markdown chunking with

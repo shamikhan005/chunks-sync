@@ -116,9 +116,17 @@ Pair either optional strategy with the cache to reuse text that moves to a new
 position. See [the comparison](BENCHMARKS.md#chunk-boundaries-and-edit-location).
 
 ## benchmarks
--> [benchmark results](BENCHMARKS.md) - tested against 99 wikipedia articles (3.59M chars)
 
--> [pinecone validation](PINECONE_VALIDATION.md)
+On [200 edits to real documents](BENCHMARKS.md#revision-replay), content-defined
+chunking with caching used **74.3% fewer embedding inputs** than fixed chunking
+with the same cache settings. It also required **60.9% more vector upserts**.
+These counts exclude the initial sync. They measure work with a mock embedder.
+
+![Embedding inputs and vector writes across 200 edits](benchmarks/revisions/tradeoff.svg)
+
+See the [controlled edit comparisons](BENCHMARKS.md#chunk-boundaries-and-edit-location),
+[Wikipedia append benchmark](BENCHMARKS.md#wikipedia-append-benchmark) and
+[Pinecone validation](PINECONE_VALIDATION.md).
 
 ## features
 
