@@ -1,8 +1,11 @@
 import time
 import uuid
 from collections.abc import Callable
+from contextlib import ExitStack
+from pathlib import Path
 
 from .adapters import VectorDBAdapter
+from .cache import EmbeddingCache
 from .chunker import Chunk
 from .hasher import hash_chunk_id, hash_content, hash_metadata
 from .loader import ChangeType, DocumentChange, scan_directory
@@ -12,17 +15,6 @@ _DEFAULT_COST_PER_1K_TOKENS = 0.00002
 
 def _estimate_tokens(text: str) -> int:
     return max(1, len(text) // 4)
-
-def _embed_chunks(
-    chunks: list[Chunk],
-    embed_fn: Callable[[list[str]], list[list[float]]],
-) -> list[list[float]]:
-    """Call embed_fn with chunk texts, return vectors."""
-    texts = [c.text for c in chunks]
-    vectors = embed_fn(texts)
-    if len(vectors) != len(chunks):
-        raise ValueError(f"Expected {len(chunks)} embeddings, got {len(vectors)}")
-    return vectors
 
 def sync(
     source: str,
@@ -35,6 +27,8 @@ def sync(
     registry_path: str = ".chunks_sync.db",
     metadata_fn: Callable | None = None,
     verbose: bool = True,
+    *,
+    cache_path: str | Path | None = None,
 ) -> SyncReport:
     """
     Sync a source directory to a vector DB incrementally.
@@ -53,6 +47,9 @@ def sync(
         registry_path:   Path to local SQLite registry file.
         metadata_fn:     Optional fn(Path) -> dict for per-doc metadata.
         verbose:         Print sync report after completion.
+        cache_path:      Optional SQLite file for exact-text embedding reuse.
+                         Use a distinct embedding_model per model revision and
+                         preprocessing configuration. Entries persist after deletion.
 
     Returns:
         SyncReport with counts and cost estimates.
@@ -60,8 +57,13 @@ def sync(
     run_id = str(uuid.uuid4())
     started_at = time.time()
 
-    registry = ChunkRegistry(db_path=registry_path)
-    try:
+    with ExitStack() as stack:
+        registry = ChunkRegistry(db_path=registry_path)
+        stack.callback(registry.close)
+        cache = None
+        if cache_path is not None:
+            cache = EmbeddingCache(cache_path)
+            stack.callback(cache.close)
         registry.start_run(run_id)
         changes = scan_directory(
             directory=source, registry=registry, chunk_size=chunk_size,
@@ -69,11 +71,9 @@ def sync(
         )
         report = _apply_changes(
             changes, registry, vector_db, embed_fn, embedding_model,
-            cost_per_1k_tokens, run_id, started_at,
+            cost_per_1k_tokens, run_id, started_at, cache,
         )
         registry.finish_run(run_id, report)
-    finally:
-        registry.close()
 
     if verbose:
         report.print()
@@ -89,12 +89,14 @@ def _apply_changes(
     cost_per_1k_tokens: float,
     run_id: str,
     started_at: float,
+    cache: EmbeddingCache | None,
 ) -> SyncReport:
 
     new_chunks = 0
     updated_chunks = 0
     deleted_chunks = 0
     skipped_chunks = 0
+    cache_hits = 0
     tokens_used = 0
     tokens_saved = 0
 
@@ -146,7 +148,7 @@ def _apply_changes(
             for r in registry.get_chunks_for_doc(change.doc_id)
         }
 
-        chunks_to_embed: list[tuple[int, Chunk]] = []
+        chunks_to_upsert: list[Chunk] = []
         chunks_to_patch: list[Chunk] = []
         current_chunk_ids: set[str] = set()
 
@@ -162,24 +164,33 @@ def _apply_changes(
                 or existing.content_hash != new_content_hash
                 or existing.embedding_model != embedding_model
             ):
-                chunks_to_embed.append((len(chunks_to_embed), chunk))
+                chunks_to_upsert.append(chunk)
             elif existing.metadata_hash != new_meta_hash:
                 chunks_to_patch.append(chunk)
             else:
                 tokens_saved += _estimate_tokens(chunk.text)
                 skipped_chunks += 1
 
-        if chunks_to_embed:
-            raw_chunks = [c for (_, c) in chunks_to_embed]
-            vectors = _embed_chunks(raw_chunks, embed_fn)
-            batch_records = []
+        if chunks_to_upsert:
+            texts = [chunk.text for chunk in chunks_to_upsert]
+            if cache is None:
+                inputs = texts
+                vectors = embed_fn(inputs)
+                if len(vectors) != len(texts):
+                    raise ValueError(f"Expected {len(texts)} embeddings, got {len(vectors)}")
+            else:
+                vectors, inputs = cache.resolve(texts, embedding_model, embed_fn)
+                cache_hits += len(texts) - len(inputs)
+            input_tokens = sum(map(_estimate_tokens, inputs))
+            tokens_used += input_tokens
+            if len(inputs) < len(texts):
+                tokens_saved += sum(map(_estimate_tokens, texts)) - input_tokens
 
-            for (_, chunk), vector in zip(chunks_to_embed, vectors):
+            batch_records = []
+            for chunk, vector in zip(chunks_to_upsert, vectors, strict=True):
                 chunk_id = hash_chunk_id(change.doc_id, chunk.index)
                 content_hash = hash_content(chunk.text)
                 meta_hash = hash_metadata(change.metadata)
-                tok = _estimate_tokens(chunk.text)
-                tokens_used += tok
 
                 vector_db.upsert(chunk_id, vector, {
                     **change.metadata,
@@ -255,6 +266,7 @@ def _apply_changes(
         estimated_cost_usd=cost,
         estimated_savings_usd=savings,
         duration_seconds=time.time() - started_at,
+        cache_hits=cache_hits,
     )
 
     return report

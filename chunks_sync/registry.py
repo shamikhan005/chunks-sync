@@ -1,8 +1,7 @@
 import sqlite3
 import time
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Optional
+
 
 @dataclass
 class ChunkRecord:
@@ -29,6 +28,12 @@ class SyncReport:
     estimated_cost_usd: float
     estimated_savings_usd: float
     duration_seconds: float
+    cache_hits: int = 0
+
+    @property
+    def embedding_inputs(self) -> int:
+        """Count individual texts sent to the embedder, regardless of batching."""
+        return self.new_chunks + self.updated_chunks - self.cache_hits
 
     def print(self):
         print("\n── chunks-sync report ──────────────────────")
@@ -37,6 +42,8 @@ class SyncReport:
         print(f"  updated              : {self.updated_chunks}")
         print(f"  deleted              : {self.deleted_chunks}")
         print(f"  skipped (unchanged)  : {self.skipped_chunks}")
+        print(f"  embedding inputs     : {self.embedding_inputs}")
+        print(f"  cached upserts       : {self.cache_hits}")
         print(f"  tokens used          : {self.tokens_used:,}")
         print(f"  tokens saved         : {self.tokens_saved:,}")
         print(f"  cost (this run)      : ${self.estimated_cost_usd:.4f}")
@@ -89,15 +96,20 @@ class ChunkRegistry:
                 updated_chunks       INTEGER DEFAULT 0,
                 deleted_chunks       INTEGER DEFAULT 0,
                 skipped_chunks       INTEGER DEFAULT 0,
+                cache_hits           INTEGER NOT NULL DEFAULT 0,
                 tokens_used          INTEGER DEFAULT 0,
                 tokens_saved         INTEGER DEFAULT 0,
                 estimated_cost_usd   REAL DEFAULT 0.0,
                 estimated_savings_usd REAL DEFAULT 0.0
             );
         """)
+        # Preserve existing registries and their run history on upgrade.
+        columns = {row["name"] for row in self._conn.execute("PRAGMA table_info(sync_runs)")}
+        if "cache_hits" not in columns:
+            self._conn.execute("ALTER TABLE sync_runs ADD COLUMN cache_hits INTEGER NOT NULL DEFAULT 0")
         self._conn.commit()
 
-    def get_chunk(self, chunk_id: str) -> Optional[ChunkRecord]:
+    def get_chunk(self, chunk_id: str) -> ChunkRecord | None:
         row = self._conn.execute(
             "SELECT * FROM chunks WHERE chunk_id = ?", (chunk_id,)
         ).fetchone()
@@ -212,6 +224,7 @@ class ChunkRegistry:
                 updated_chunks        = ?,
                 deleted_chunks        = ?,
                 skipped_chunks        = ?,
+                cache_hits            = ?,
                 tokens_used           = ?,
                 tokens_saved          = ?,
                 estimated_cost_usd    = ?,
@@ -221,7 +234,7 @@ class ChunkRegistry:
             time.time(),
             report.total_chunks, report.new_chunks,
             report.updated_chunks, report.deleted_chunks,
-            report.skipped_chunks, report.tokens_used,
+            report.skipped_chunks, report.cache_hits, report.tokens_used,
             report.tokens_saved, report.estimated_cost_usd,
             report.estimated_savings_usd, run_id
         ))

@@ -1,6 +1,33 @@
 # Incremental sync benchmarks
 
-## How much work does one edit trigger?
+## Embedding cache results
+
+The benchmark uses a [frozen copy of the README](benchmarks/fixtures/guide.md)
+from commit `9c6e03f`. Each case starts with a new registry and one initial
+sync. The cached run also starts with an empty cache, which the initial sync
+populates. Only the subsequent edit contributes to the counts below.
+
+| Edit | Inputs without cache | Inputs with cache | Cache hits |
+|---|---:|---:|---:|
+| Rename | 17 | 0 | 17 |
+| Duplicate | 17 | 0 | 17 |
+| Reorder sections | 16 | 16 | 0 |
+| Insert at top | 17 | 17 | 0 |
+| Insert in middle | 9 | 9 | 0 |
+| Append | 1 | 1 | 0 |
+| Delete paragraph | 16 | 16 | 0 |
+| No change, metadata only, delete or empty | 0 | 0 | 0 |
+| **Total across 11 independent edits** | **93** | **59** | **34** |
+
+The cache avoided 34 of 93 embedding inputs (36.6%) in this mix. Both runs
+made 93 vector upserts and matched the uncached clean rebuild in all 11 cases.
+All savings came from renaming and duplicating the file. Moving sections shifted
+chunk boundaries in this sample, so none of the 16 changed inputs matched.
+The [cached JSON](benchmarks/cached/edits.json) includes counts per scenario.
+
+![Cached inputs compared with uncached rebuilds](benchmarks/cached/edits.svg)
+
+## Original baseline without caching
 
 The same 65 characters added at the top, middle and end of the README caused
 17, 9 and 1 embedding inputs respectively. Each edit made one batched call to
@@ -10,7 +37,7 @@ required 17 patches and zero embeddings.
 ![Embedding inputs by edit before correctness fixes](benchmarks/baseline/edits.svg)
 
 The [baseline JSON](benchmarks/baseline/edits.json) records the original engine
-at `ca16290` with the README from this change. Emptying the file left 17 stale
+at `ca16290` with the frozen README. Emptying the file left 17 stale
 vectors even though the work counter was zero. After the fix, all 11 cases
 matched a clean rebuild, including removal of all 17 vectors in that case.
 
@@ -19,6 +46,7 @@ dependencies installed.
 
 ```sh
 uv run python benchmarks/benchmark_edits.py --check --repeats 5
+uv run python benchmarks/benchmark_edits.py --check --cache --repeats 5 --out benchmarks/results/cached
 uv run --extra dev python -m pytest -q
 ```
 
@@ -26,7 +54,7 @@ Each trial starts from an isolated index of the same README, applies one edit,
 then rebuilds from the edited files using a second registry at the same source
 path. The check compares IDs, deterministic mock vectors and metadata. The
 `--check` flag exits with code 1 on any mismatch. Fresh JSON and SVG files go
-to `benchmarks/results/edits/`. Compare the document digest before comparing runs.
+to `benchmarks/results/edits/` by default. Compare the document digest before comparing runs.
 
 The timer covers only the incremental sync, including SQLite and the in-memory
 adapter. The JSON reports median milliseconds, estimated tokens (roughly four

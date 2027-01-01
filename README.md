@@ -52,6 +52,40 @@ report = sync(source="./docs", vector_db=adapter, embed_fn=embed)
 report = sync(source="./docs", vector_db=adapter, embed_fn=embed)
 ```
 
+## reuse embeddings across edits
+
+Set `cache_path` on the first sync and each subsequent sync to reuse identical
+chunk text across files, renames, repeated paragraphs and revisions.
+
+```python
+report = sync(
+    source="./docs",
+    vector_db=adapter,
+    embed_fn=embed,
+    embedding_model="text-embedding-3-small",
+    cache_path=".chunks_embeddings.db",
+)
+print(report.embedding_inputs, report.cache_hits)
+```
+
+Caching is off by default. It works with deterministic embeddings that depend
+only on the input text and model settings. The cache key pairs a SHA-256 digest
+of the exact input with `embedding_model`. Include the model revision, output
+dimensions and preprocessing version in that identifier whenever they can vary.
+Enabling caching on an existing registry fills it as new inputs are embedded.
+Unchanged chunks are skipped and do not backfill the cache.
+
+Each occurrence keeps its own vector ID, path, position and permissions.
+`embedding_inputs` counts texts sent to the embedder. `cache_hits` counts upserts
+that reused a vector, including repeated text in one batch. Skipped chunks count
+separately. A cached rename still requires new vector writes and old ID deletion.
+
+**Storage and retention.** Use a dedicated SQLite file per trust boundary, separate
+from the registry. It stores model IDs, digests and vectors. Entries survive
+source deletion and grow with unique inputs. Protect the file like the source
+data. To clear it, stop syncs and remove the dedicated cache file. The next
+sync can still skip unchanged chunks using the registry.
+
 ## benchmarks
 -> [benchmark results](BENCHMARKS.md) - tested against 99 wikipedia articles (3.59M chars)
 
@@ -183,11 +217,11 @@ report = sync(
 
 **Chunk identity is position-based.** Chunk IDs are derived from `doc_id + chunk_index`. Inserting content near the beginning of a document shifts downstream chunk indexes, which may cause more chunks to be re-embedded than strictly necessary. Paragraph-aware diffing is on the roadmap.
 
-**File renames are treated as delete + create.** Renaming `handbook.md` to `employee_handbook.md` causes all chunks to be deleted and re-ingested under the new path.
+**File renames change IDs.** A warm cache eliminates embedding work for matching text, but the vector database still needs a delete and upsert for each moved chunk.
 
 **SQLite registry is local.** The registry lives at `.chunks_sync.db` next to where you run sync. For distributed or multi-process deployments, a shared registry backend would be needed.
 
-**Switching embedding models.** Set `embedding_model` to a distinct identifier when you change the model or its version. A new identifier triggers re-embedding. Changes to `embed_fn` alone are invisible to the registry. Use an index compatible with the new vector dimensions.
+**Switching embedding models.** Set `embedding_model` to a distinct identifier when you change the model or its version. A different identifier triggers a refresh using cached or newly computed vectors for that identifier. Changes to `embed_fn` alone are invisible to the registry. Use an index compatible with the new vector dimensions.
 
 ## contributing
 

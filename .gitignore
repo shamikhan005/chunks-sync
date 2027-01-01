@@ -9,6 +9,7 @@ wheels/
 # Virtual environments
 .venv
 .chunks_sync.db
+.chunks_embeddings.db*
 sample_docs/
 benchmarks/data/
 benchmarks/results/

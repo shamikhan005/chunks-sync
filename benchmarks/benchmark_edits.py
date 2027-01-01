@@ -101,14 +101,14 @@ def differences(actual, expected):
     }
 
 
-def trial(original, case):
+def trial(original, case, cached):
     with tempfile.TemporaryDirectory() as tmp:
         docs = Path(tmp) / "docs"
         docs.mkdir()
         path = docs / "guide.md"
         path.write_text(original, encoding="utf-8")
 
-        def run(probe, registry, access):
+        def run(probe, registry, access, use_cache=False):
             return sync(
                 source=str(docs),
                 vector_db=probe,
@@ -120,25 +120,29 @@ def trial(original, case):
                 overlap=64,
                 metadata_fn=lambda _: {"access": access},
                 verbose=False,
+                cache_path=Path(tmp) / "vectors.db" if use_cache else None,
             )
 
         live = Probe()
-        run(live, "live.db", "public")
+        run(live, "live.db", "public", cached)
         before = len(live.rows)
         live.reset()
         access = edit(path, case)
         start = time.perf_counter()
-        report = run(live, "live.db", access)
+        report = run(live, "live.db", access, cached)
         elapsed_ms = (time.perf_counter() - start) * 1000
 
         # Reuse the exact source path (it participates in IDs and metadata).
         clean = Probe()
         run(clean, "clean.db", access)
+        if report.embedding_inputs != live.inputs:
+            raise ValueError(f"Incorrect embedding count for {case}")
         result = {
             "case": case,
             "before": before,
             "rebuild_inputs": clean.inputs,
             "embedding_inputs": live.inputs,
+            "cache_hits": report.cache_hits,
             "embed_fn_calls": live.calls,
             "embedded_chars": live.characters,
             "estimated_tokens": report.tokens_used,
@@ -151,17 +155,18 @@ def trial(original, case):
         return result, elapsed_ms
 
 
-def benchmark(original, repeats):
+def benchmark(original, repeats, cached):
     rows = []
     for case in SCENARIOS:
-        runs = [trial(original, case) for _ in range(repeats)]
+        runs = [trial(original, case, cached) for _ in range(repeats)]
         row = runs[0][0]
         if any(other != row for other, _ in runs):
             raise ValueError(f"Inconsistent operation counts for {case}")
         row["median_ms"] = round(statistics.median(ms for _, ms in runs), 3)
         rows.append(row)
     return {
-        "document": "README.md",
+        "document": "benchmarks/fixtures/guide.md",
+        "cache_enabled": cached,
         "text_sha256": hashlib.sha256(original.encode()).hexdigest(),
         "chunk_size": 512,
         "overlap": 64,
@@ -210,13 +215,15 @@ def chart(rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cache", action="store_true", help="warm a fresh cache for each trial")
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--out", type=Path, default=ROOT / "benchmarks/results/edits")
     parser.add_argument("--check", action="store_true", help="exit 1 on an index mismatch")
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("--repeats must be positive")
-    data = benchmark((ROOT / "README.md").read_text(encoding="utf-8"), args.repeats)
+    fixture = ROOT / "benchmarks/fixtures/guide.md"
+    data = benchmark(fixture.read_text(encoding="utf-8"), args.repeats, args.cache)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "edits.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     (args.out / "edits.svg").write_text(chart(data["rows"]), encoding="utf-8")
@@ -225,7 +232,7 @@ def main():
         errors = sum(row[k] for k in ("stale", "missing", "wrong"))
         failures += int(errors > 0)
         print(
-            "{case:20} {embedding_inputs:2} inputs, {embed_fn_calls:2} calls, "
+            "{case:20} {embedding_inputs:2} inputs, {cache_hits:2} hits, {embed_fn_calls:2} calls, "
             "{median_ms:7.3f} ms".format(**row),
             f"| {errors} index discrepancies",
         )
