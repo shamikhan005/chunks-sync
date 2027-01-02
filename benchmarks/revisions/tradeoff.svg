@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 277" role="img">
+<title>Embedding inputs and vector upserts with caching enabled</title>
+<rect width="840" height="277" rx="10" fill="#f6f8fb"/>
+<g font-family="sans-serif" fill="#132e43" font-size="14">
+<text x="24" y="33" font-size="20" font-weight="bold">Work across 200 document edits</text>
+<text x="24" y="57">Caching enabled · Initial indexing excluded · Each column has its own scale</text>
+<text x="24" y="135">Fixed</text>
+<text x="24" y="186">Markdown</text>
+<text x="24" y="237">Content defined</text>
+<text x="185" y="96" font-weight="bold">Embedding inputs</text>
+<rect x="185" y="119" width="219" height="20" rx="3" fill="#e1e8f1"/>
+<rect x="185" y="119" width="219.0" height="20" rx="3" fill="#00786a"/>
+<text x="475" y="134" text-anchor="end">5,567</text>
+<rect x="185" y="170" width="219" height="20" rx="3" fill="#e1e8f1"/>
+<rect x="185" y="170" width="124.19" height="20" rx="3" fill="#00786a"/>
+<text x="475" y="185" text-anchor="end">3,157</text>
+<rect x="185" y="221" width="219" height="20" rx="3" fill="#e1e8f1"/>
+<rect x="185" y="221" width="56.33" height="20" rx="3" fill="#00786a"/>
+<text x="475" y="236" text-anchor="end">1,432</text>
+<text x="515" y="96" font-weight="bold">Vector upserts</text>
+<rect x="515" y="119" width="219" height="20" rx="3" fill="#e1e8f1"/>
+<rect x="515" y="119" width="136.12" height="20" rx="3" fill="#28599e"/>
+<text x="805" y="134" text-anchor="end">11,494</text>
+<rect x="515" y="170" width="219" height="20" rx="3" fill="#e1e8f1"/>
+<rect x="515" y="170" width="135.27" height="20" rx="3" fill="#28599e"/>
+<text x="805" y="185" text-anchor="end">11,422</text>
+<rect x="515" y="221" width="219" height="20" rx="3" fill="#e1e8f1"/>
+<rect x="515" y="221" width="219.0" height="20" rx="3" fill="#28599e"/>
+<text x="805" y="236" text-anchor="end">18,492</text>
+</g></svg>
