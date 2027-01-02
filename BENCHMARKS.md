@@ -1,5 +1,9 @@
 # Incremental sync benchmarks
 
+[Read the technical report](docs/tradeoffs.md) for a comparison of embedding
+reuse, vector writes and retrieval quality. The sections below give the full
+measurements and reproduction steps.
+
 ## Retrieval quality with MiniLM
 
 Content-defined chunking required the fewest embedding inputs in the cached

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 336" role="img">
+  <title>Retrieval change relative to fixed chunking</title>
+  <desc>Dots show observed differences. Lines show paired 95% intervals from article resampling.</desc>
+  <rect x="0" y="0" width="920" height="336" fill="#f7fafc" rx="14" />
+  <text x="30" y="42" fill="#142e42" font-family="Arial, sans-serif" font-size="24" font-weight="bold" text-anchor="start">Retrieval change relative to fixed chunking</text>
+  <text x="30" y="71" fill="#485e71" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start">Content-defined minus fixed  ·  10,570 SQuAD questions  ·  MiniLM</text>
+  <rect x="234" y="125" width="1" height="151" fill="#d6e0e6" rx="0" />
+  <text x="234" y="112" fill="#485e71" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="middle">-0.03</text>
+  <rect x="354" y="125" width="1" height="151" fill="#d6e0e6" rx="0" />
+  <text x="354" y="112" fill="#485e71" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="middle">-0.02</text>
+  <rect x="474" y="125" width="1" height="151" fill="#d6e0e6" rx="0" />
+  <text x="474" y="112" fill="#485e71" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="middle">-0.01</text>
+  <rect x="594" y="125" width="2" height="151" fill="#485e71" rx="0" />
+  <text x="594" y="112" fill="#485e71" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="middle">0.00</text>
+  <rect x="714" y="125" width="1" height="151" fill="#d6e0e6" rx="0" />
+  <text x="714" y="112" fill="#485e71" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="middle">0.01</text>
+  <text x="886" y="112" fill="#142e42" font-family="Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="end">Difference</text>
+  <text x="30" y="155" fill="#142e42" font-family="Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="start">Recall@10</text>
+  <rect x="224" y="147" width="177" height="4" fill="#007566" rx="0" />
+  <rect x="223" y="141" width="2" height="16" fill="#007566" rx="0" />
+  <rect x="400" y="141" width="2" height="16" fill="#007566" rx="0" />
+  <circle cx="316" cy="149" r="8" fill="#142e42" stroke="white" />
+  <text x="886" y="155" fill="#142e42" font-family="Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="end">-0.0231</text>
+  <text x="30" y="206" fill="#142e42" font-family="Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="start">Hit@10</text>
+  <rect x="338" y="198" width="178" height="4" fill="#007566" rx="0" />
+  <rect x="337" y="192" width="2" height="16" fill="#007566" rx="0" />
+  <rect x="515" y="192" width="2" height="16" fill="#007566" rx="0" />
+  <circle cx="429" cy="200" r="8" fill="#142e42" stroke="white" />
+  <text x="886" y="206" fill="#142e42" font-family="Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="end">-0.0137</text>
+  <text x="30" y="257" fill="#142e42" font-family="Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="start">MRR</text>
+  <rect x="404" y="249" width="199" height="4" fill="#007566" rx="0" />
+  <rect x="403" y="243" width="2" height="16" fill="#007566" rx="0" />
+  <rect x="602" y="243" width="2" height="16" fill="#007566" rx="0" />
+  <circle cx="502" cy="251" r="8" fill="#142e42" stroke="white" />
+  <text x="886" y="257" fill="#142e42" font-family="Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="end">-0.0077</text>
+  <text x="30" y="312" fill="#485e71" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start">Dots show score differences. Lines show paired 95% intervals across articles.</text>
+</svg>
