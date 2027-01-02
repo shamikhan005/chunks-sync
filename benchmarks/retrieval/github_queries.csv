@@ -1,0 +1,31 @@
+document,revision,start,end,question
+fastapi/fastapi/docs/en/docs/tutorial/first-steps.md,993400812ce9f21a2a424e8366984b49b11f25f5,3929,3939,Which tool powers the interactive API reference in FastAPI?
+fastapi/fastapi/docs/en/docs/tutorial/first-steps.md,993400812ce9f21a2a424e8366984b49b11f25f5,5631,5665,Where can I fetch the schema for my local FastAPI app as raw JSON?
+fastapi/fastapi/docs/en/docs/tutorial/first-steps.md,993400812ce9f21a2a424e8366984b49b11f25f5,6793,6816,How can I tell the FastAPI CLI which application object to import through pyproject.toml?
+rust-lang/book/src/ch04-01-what-is-ownership.md,05d114287b7d6f6c9253d5242540f00fbd6172ab,5401,5426,"In Rust, what happens to a value once its owner leaves scope?"
+rust-lang/book/src/ch04-01-what-is-ownership.md,05d114287b7d6f6c9253d5242540f00fbd6172ab,19611,19618,How do I make a deep copy of the heap contents of a Rust String?
+rust-lang/book/src/ch04-01-what-is-ownership.md,05d114287b7d6f6c9253d5242540f00fbd6172ab,20733,20761,Where does Rust store the data for fixed-size integer types?
+kubernetes/website/content/en/docs/concepts/workloads/pods/_index.md,8ba1e7a1288489d1367ed340e262ddd9df53df16,5717,5732,Which Pod field selects Linux or Windows for its containers?
+kubernetes/website/content/en/docs/concepts/workloads/pods/_index.md,8ba1e7a1288489d1367ed340e262ddd9df53df16,16224,16279,Who can read a shared volume in a Kubernetes Pod?
+kubernetes/website/content/en/docs/concepts/workloads/pods/_index.md,8ba1e7a1288489d1367ed340e262ddd9df53df16,16871,16880,What hostname can two containers in the same Pod use to talk to each other?
+pytorch/pytorch/CONTRIBUTING.md,935c5e568114bc9bc2e7cdcb08ec251f6790d31d,32398,32417,How do I run PyTorch tests using the same test orchestrator as CI?
+pytorch/pytorch/CONTRIBUTING.md,935c5e568114bc9bc2e7cdcb08ec251f6790d31d,52979,52985,What sampling profiler can a PyTorch contributor use across Python and C++?
+pytorch/pytorch/CONTRIBUTING.md,935c5e568114bc9bc2e7cdcb08ec251f6790d31d,71253,71270,What package can speed up a PyTorch build instead of the default Makefile generator?
+nodejs/node/doc/api/fs.md,a167818b2d15c00be5dcd4101e4e3ec3ee3924c7,268301,268327,Can I reuse a Node.js FSWatcher after closing it?
+nodejs/node/doc/api/fs.md,a167818b2d15c00be5dcd4101e4e3ec3ee3924c7,277222,277234,What does a true result from Node's stats.isFile() tell me?
+nodejs/node/doc/api/fs.md,a167818b2d15c00be5dcd4101e4e3ec3ee3924c7,280588,280620,What time does stats.atime record in the Node.js fs module?
+denoland/deno/README.md,d32108f8e9ca3f291ade38c2b027b86d51389359,1275,1292,How can I install Deno with Homebrew on a Mac?
+denoland/deno/README.md,d32108f8e9ca3f291ade38c2b027b86d51389359,1813,1857,Where are the instructions for compiling Deno from its sources?
+denoland/deno/README.md,d32108f8e9ca3f291ade38c2b027b86d51389359,2070,2080,Which Deno API accepts a request handler for a basic HTTP server?
+vitejs/vite/docs/guide/index.md,7e221fc61e3f4c57371ce7dc24c51e887ae33157,3257,3276,Which URL pattern opens a Vite project in the browser with a chosen framework?
+vitejs/vite/docs/guide/index.md,7e221fc61e3f4c57371ce7dc24c51e887ae33157,7727,7757,What file acts as the application entry point during Vite development?
+vitejs/vite/docs/guide/index.md,7e221fc61e3f4c57371ce7dc24c51e887ae33157,8954,8977,How do I start Vite with a subfolder as the project root?
+docker/docs/content/manuals/engine/install/ubuntu.md,6c5df8c128f94e642161bb230cf394cc13643cff,2063,2069,Which Ubuntu bitness does Docker Engine require?
+docker/docs/content/manuals/engine/install/ubuntu.md,6c5df8c128f94e642161bb230cf394cc13643cff,7098,7104,Which installation step do I repeat to upgrade Docker Engine from its Ubuntu repository?
+docker/docs/content/manuals/engine/install/ubuntu.md,6c5df8c128f94e642161bb230cf394cc13643cff,9680,9708,Does uninstalling Docker Engine also remove my volumes and container images?
+microsoft/TypeScript/README.md,1623a1991a9d669557235274316294ec1df25709,1286,1316,How can I install the nightly TypeScript package as a development dependency?
+microsoft/TypeScript/README.md,1623a1991a9d669557235274316294ec1df25709,1472,1518,Where can I submit a bug for the TypeScript project?
+microsoft/TypeScript/README.md,1623a1991a9d669557235274316294ec1df25709,2735,2787,Where does the TypeScript team describe its future plans?
+scikit-learn/scikit-learn/doc/modules/linear_model.rst,19ff926374d1c6616749c8af51052e39157ac448,2114,2137,Which objective does ordinary least squares regression minimize in scikit-learn?
+scikit-learn/scikit-learn/doc/modules/linear_model.rst,19ff926374d1c6616749c8af51052e39157ac448,4678,4686,Which LinearRegression parameter prevents negative coefficients?
+scikit-learn/scikit-learn/doc/modules/linear_model.rst,19ff926374d1c6616749c8af51052e39157ac448,30464,30477,What kind of model does the L1 penalty encourage in Elastic Net?

@@ -1,0 +1,203 @@
+{
+  "model": "sentence-transformers/all-MiniLM-L6-v2@1110a243fdf4706b3f48f1d95db1a4f5529b4d41:fp32:mean:l2:256",
+  "chunk_size": 512,
+  "overlap": 64,
+  "squad": {
+    "documents": 48,
+    "questions": 10570,
+    "snapshots_per_strategy": 48,
+    "strategies": {
+      "fixed": {
+        "chunks": 3634,
+        "truncated_chunks": 0,
+        "edit_inputs": 0,
+        "edit_upserts": 0,
+        "recall_at_10": 0.8423683380637024,
+        "hit_at_10": 0.8684011352885526,
+        "mrr": 0.6407184203500959,
+        "covered_questions": 10568
+      },
+      "markdown": {
+        "chunks": 3634,
+        "truncated_chunks": 0,
+        "edit_inputs": 0,
+        "edit_upserts": 0,
+        "recall_at_10": 0.8423683380637024,
+        "hit_at_10": 0.8684011352885526,
+        "mrr": 0.6407184203500959,
+        "covered_questions": 10568,
+        "paired_95pct_delta_vs_fixed": {
+          "recall_at_10": [
+            0.0,
+            0.0
+          ],
+          "hit_at_10": [
+            0.0,
+            0.0
+          ],
+          "mrr": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "content_defined": {
+        "chunks": 4764,
+        "truncated_chunks": 0,
+        "edit_inputs": 0,
+        "edit_upserts": 0,
+        "recall_at_10": 0.8192289498580889,
+        "hit_at_10": 0.8546830652790918,
+        "mrr": 0.6330116342334822,
+        "covered_questions": 10562,
+        "paired_95pct_delta_vs_fixed": {
+          "recall_at_10": [
+            -0.030848185330423883,
+            -0.016060178122531688
+          ],
+          "hit_at_10": [
+            -0.02134907505503244,
+            -0.0064972752455024416
+          ],
+          "mrr": [
+            -0.015839229196249707,
+            0.0007565315208142945
+          ]
+        }
+      }
+    }
+  },
+  "github": {
+    "documents": 10,
+    "questions": 30,
+    "snapshots_per_strategy": 110,
+    "strategies": {
+      "fixed": {
+        "chunks": 1413,
+        "truncated_chunks": 10,
+        "edit_inputs": 3528,
+        "edit_upserts": 6076,
+        "recall_at_10": 0.85,
+        "hit_at_10": 0.8666666666666667,
+        "mrr": 0.5934764896350262,
+        "covered_questions": 30,
+        "first_relevant_ranks": [
+          12,
+          4,
+          1,
+          1,
+          1,
+          7,
+          12,
+          2,
+          2,
+          3,
+          1,
+          1,
+          10,
+          2,
+          6,
+          1,
+          4,
+          1,
+          6,
+          11,
+          1,
+          8,
+          1,
+          2,
+          1,
+          1,
+          1,
+          82,
+          1,
+          1
+        ]
+      },
+      "markdown": {
+        "chunks": 1606,
+        "truncated_chunks": 11,
+        "edit_inputs": 1077,
+        "edit_upserts": 5501,
+        "recall_at_10": 0.9,
+        "hit_at_10": 0.9,
+        "mrr": 0.695323468192531,
+        "covered_questions": 30,
+        "first_relevant_ranks": [
+          9,
+          2,
+          1,
+          1,
+          1,
+          6,
+          11,
+          1,
+          2,
+          1,
+          1,
+          1,
+          5,
+          1,
+          7,
+          3,
+          1,
+          1,
+          4,
+          19,
+          1,
+          1,
+          1,
+          2,
+          1,
+          1,
+          1,
+          82,
+          1,
+          1
+        ]
+      },
+      "content_defined": {
+        "chunks": 1870,
+        "truncated_chunks": 2,
+        "edit_inputs": 746,
+        "edit_upserts": 7030,
+        "recall_at_10": 0.8166666666666667,
+        "hit_at_10": 0.8333333333333334,
+        "mrr": 0.5832515990239101,
+        "covered_questions": 30,
+        "first_relevant_ranks": [
+          11,
+          2,
+          1,
+          1,
+          6,
+          133,
+          7,
+          3,
+          1,
+          5,
+          1,
+          1,
+          8,
+          1,
+          20,
+          1,
+          3,
+          1,
+          2,
+          20,
+          1,
+          1,
+          3,
+          2,
+          1,
+          1,
+          1,
+          46,
+          1,
+          7
+        ]
+      }
+    }
+  }
+}

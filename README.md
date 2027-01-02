@@ -124,6 +124,12 @@ These counts exclude the initial sync. They measure work with a mock embedder.
 
 ![Embedding inputs and vector writes across 200 edits](benchmarks/revisions/tradeoff.svg)
 
+[Retrieval quality](BENCHMARKS.md#retrieval-quality-with-minilm) depends on
+chunk boundaries. With MiniLM on 10,570 SQuAD questions, fixed and Markdown
+chunking reached 84.24% Recall@10, compared with 81.92% for content-defined
+chunking. We also checked all 110 GitHub snapshots per strategy with real
+embeddings. Every incremental index matched a clean rebuild.
+
 See the [controlled edit comparisons](BENCHMARKS.md#chunk-boundaries-and-edit-location),
 [Wikipedia append benchmark](BENCHMARKS.md#wikipedia-append-benchmark) and
 [Pinecone validation](PINECONE_VALIDATION.md).

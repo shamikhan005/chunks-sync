@@ -1,5 +1,108 @@
 # Incremental sync benchmarks
 
+## Retrieval quality with MiniLM
+
+Content-defined chunking required the fewest embedding inputs in the cached
+GitHub replay. On the SQuAD development set, it lost **2.31 percentage
+points of Recall@10** relative to fixed chunking. It also put an
+answer-bearing chunk in the top ten for 145 fewer questions.
+
+### SQuAD 1.1 development set
+
+All 10,570 questions searched across all 48 articles. The benchmark joins the
+2,067 supplied paragraphs in source order within each article, separated by
+two newlines. It translates the original answer offsets into document offsets.
+It adds no titles, headings or answers. Markdown and fixed produced identical
+boundaries because these passages lack Markdown headings.
+
+| Strategy | Indexed chunks | Recall@10 | Hit@10 | MRR | Questions with a complete answer span in the index |
+|---|---:|---:|---:|---:|---:|
+| Fixed | 3,634 | 84.24% | 86.84% | 0.6407 | 10,568 |
+| Markdown | 3,634 | 84.24% | 86.84% | 0.6407 | 10,568 |
+| Content-defined | 4,764 | 81.92% | 85.47% | 0.6330 | 10,562 |
+
+We resampled 48 source articles with replacement 5,000 times (seed 42), keeping
+questions from each article together and comparing strategies on the same
+draws. The paired 95% percentile interval for content-defined minus fixed was
+−3.08 to −1.61 percentage points for Recall@10. For MRR it was −0.0158 to
++0.0008, so the direction of that difference is less certain. The intervals
+describe variation across these articles with one encoder and a fixed search
+index. These retrieval scores cannot be compared with official SQuAD answer
+exact match or F1.
+
+### GitHub documentation after revision replay
+
+We replayed all 110 snapshots of the ten GitHub files in the
+[revision manifest](benchmarks/revisions/sources.csv), including the 100
+updates. After the final versions were indexed, we searched across all ten
+files. The [30 custom questions](benchmarks/retrieval/github_queries.csv)
+were written from those versions before ranking, with three questions per file.
+Each label identifies one passage by source, commit and half-open character
+offsets after line-ending normalization. Other valid passages may be unlabeled.
+This is a small diagnostic for the actual revision corpus.
+
+| Strategy | Edit inputs | Vector upserts | Final chunks | Recall@10 | Hit@10 | MRR |
+|---|---:|---:|---:|---:|---:|---:|
+| Fixed | 3,528 | 6,076 | 1,413 | 85.00% | 86.67% | 0.5935 |
+| Markdown | 1,077 | 5,501 | 1,606 | 90.00% | 90.00% | 0.6953 |
+| Content-defined | 746 | 7,030 | 1,870 | 81.67% | 83.33% | 0.5833 |
+
+Markdown retrieved a labeled passage in the top ten for 27 of 30 questions,
+compared with 26 for fixed and 25 for content-defined. Markdown also required
+the fewest vector upserts. Content-defined reduced embedding inputs by 78.9%
+relative to fixed but increased upserts by 15.7%. The small differences in
+hit counts warrant testing on a larger set of documentation questions.
+
+All 30 labeled spans were present in each final index. The encoder truncated
+10 fixed, 11 Markdown and 2 content-defined chunks in the final document set.
+The edit counts exclude the initial sync and include cache reuse.
+
+### Scoring and validation
+
+- We used the [all-MiniLM-L6-v2 encoder](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
+  locally with float32 ONNX inference, attention-masked mean pooling and L2
+  normalization. Search ranks every chunk by cosine similarity. Ties follow
+  document order and then chunk index. All strategies use a maximum of 512
+  characters and a requested overlap of 64.
+- A chunk is relevant if the portion seen by the model contains a complete
+  labeled span in the right document. Multiple annotations are accepted.
+  Partial answers and identical strings elsewhere receive no credit. The
+  tokenizer caps inputs at 256 tokens. It truncated no SQuAD chunks.
+- **Recall@10** averages the fraction of each question's relevant chunks in
+  the first ten results. **Hit@10** counts the fraction of questions with
+  at least one such result. **MRR** averages the reciprocal rank of the first
+  relevant chunk over the full ranking. Each question carries equal weight,
+  and questions without a complete indexed answer score zero. Overlap can
+  produce multiple relevant chunks, so Hit@10 helps interpret Recall@10.
+- After every snapshot we checked IDs, vectors and metadata against a fresh
+  index with the same strategy and no sync cache. All 330 GitHub checks
+  matched. Identical final vectors and IDs imply identical exact rankings
+  under the same tie rule. A separate local feature store memoizes the
+  model output for each unique string for both paths. Each live index gets
+  its own initially empty sync cache and sees only its current and previous
+  snapshots. Update inputs count texts requested by sync. We did not measure
+  physical model calls, billing, latency or generation quality.
+
+### Run the retrieval evaluation
+
+Run from the repository root with Python 3.13 and uv. The first run downloads
+the pinned encoder, tokenizer, [SQuAD development data](https://rajpurkar.github.io/SQuAD-explorer/)
+and missing GitHub snapshots. The script verifies SHA-256 digests before use.
+It requires no API key and keeps the model, vectors and source documents in
+the ignored `benchmarks/data/` directory.
+
+```sh
+uv run --no-project --python 3.13 --with-requirements benchmarks/requirements-retrieval.txt python benchmarks/benchmark_retrieval.py --download
+```
+
+Omit `--download` to require local assets. Delete only
+`benchmarks/data/retrieval/features.db` with the benchmark stopped to force
+fresh inference. Compare `benchmarks/results/retrieval/metrics.json` with the
+[recorded metrics](benchmarks/retrieval/metrics.json). GitHub first-relevant
+ranks follow the query CSV row order. Minor numeric differences across CPUs
+can change near-tied ranks. The script also checks that GitHub update inputs
+and upserts match the recorded revision replay.
+
 ## Revision replay
 
 **Which strategy minimizes embedding work as documents change?** We replayed
